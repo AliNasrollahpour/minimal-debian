@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+
+VERSION="0.0.3"
+ARCHIVE="/tmp/carbonyl-linux-amd64.zip"
+DEST="/opt/carbonyl"
+
+apt-get update
+apt-get install -y --no-install-recommends curl ca-certificates unzip \
+  libnss3 libatk1.0-0 libatk-bridge2.0-0 libatspi2.0-0 libx11-6 \
+  libxcomposite1 libxdamage1 libxext6 libxfixes3 libxrandr2 libgbm1 \
+  libasound2t64 libpango-1.0-0 libcairo2 libdrm2 libxkbcommon0
+
+curl -fL --retry 3 \
+  "https://github.com/fathyb/carbonyl/releases/download/v${VERSION}/carbonyl.linux-amd64.zip" \
+  -o "${ARCHIVE}"
+
+mkdir -p "${DEST}"
+unzip -q "${ARCHIVE}" -d "${DEST}"
+rm -f "${ARCHIVE}"
+
+# Locate the executable regardless of whether the archive has a top-level folder.
+BINARY="$(find "${DEST}" -type f -name carbonyl -print -quit)"
+if [ -z "${BINARY}" ]; then
+  echo "Carbonyl executable not found in upstream archive" >&2
+  exit 1
+fi
+chmod 0755 "${BINARY}"
+ln -sf "${BINARY}" /usr/local/bin/carbonyl
+
+rm -rf /var/lib/apt/lists/*
