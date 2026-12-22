@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+lb config noauto \
+  --mode debian \
+  --distribution trixie \
+  --architectures amd64 \
+  --binary-images iso-hybrid \
+  --bootloaders "grub-pc grub-efi" \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --bootappend-live "boot=live components hostname=minimal-debian username=user" \
+  --debian-installer false \
+  --apt-recommends true \
+  --apt-indices false \
+  --apt-source-archives false \
+  --memtest none \
+  --uefi-secure-boot auto
