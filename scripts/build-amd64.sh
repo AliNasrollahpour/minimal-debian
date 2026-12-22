@@ -16,7 +16,7 @@ fi
 # Run the checked-in live-build configuration explicitly; GitHub's file API
 # does not preserve executable bits on newly created files.
 bash auto/config
-chmod 0755 config/hooks/normal/0100-install-carbonyl.hook.chroot
+chmod 0755 config/hooks/normal/0100-install-carbonyl.hook.chroot config/hooks/normal/0200-enable-serial-console.hook.chroot
 
 lb build 2>&1 | tee build.log
 
