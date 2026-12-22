@@ -46,8 +46,9 @@ jobs:
           set +e
           timeout --signal=TERM 300s qemu-system-x86_64 \
             -machine pc,accel=tcg -m 2048 -smp 2 \
-            -cdrom dist/minimal-debian-amd64.iso -boot d \
+            -cdrom dist/minimal-debian-amd64.iso -boot order=d \
             -display none -serial stdio -monitor none -no-reboot \
+            -d guest_errors -D qemu-debug.log \
             > qemu-boot.log 2>&1
           qemu_status=$?
           set -e
@@ -56,6 +57,17 @@ jobs:
             echo "QEMU did not reach a login prompt (exit status: ${qemu_status})." >&2
             exit 1
           fi
+
+      - name: Upload QEMU diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qemu-boot-diagnostics
+          path: |
+            qemu-boot.log
+            qemu-debug.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
