@@ -21,11 +21,17 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          # Fetch the branch name rather than the event's synthetic commit SHA.
+          # The GitHub API integration can create commits that Actions' git
+          # transport cannot resolve directly by SHA.
+          ref: main
 
       - name: Install live-build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build debootstrap squashfs-tools xorriso             grub-pc-bin grub-efi-amd64-bin mtools dosfstools
+          sudo apt-get install -y live-build debootstrap squashfs-tools xorriso \
+            grub-pc-bin grub-efi-amd64-bin mtools dosfstools
 
       - name: Build ISO
         run: sudo ./scripts/build-amd64.sh
