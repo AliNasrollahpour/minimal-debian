@@ -4,8 +4,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  release:
-    types: [published]
 
 permissions:
   contents: write
@@ -22,18 +20,42 @@ jobs:
       options: --privileged
     timeout-minutes: 180
     steps:
-      - name: Install build dependencies
+      - name: Install build and validation dependencies
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y \
             ca-certificates git live-build debootstrap squashfs-tools xorriso \
-            grub-pc-bin grub-efi-amd64-bin mtools dosfstools
+            grub-pc-bin grub-efi-amd64-bin mtools dosfstools \
+            qemu-system-x86 qemu-utils
 
       - name: Check out source
         uses: actions/checkout@v7.0.1
 
       - name: Build ISO
         run: bash ./scripts/build-amd64.sh
+
+      - name: Validate ISO structure
+        run: |
+          test -s dist/minimal-debian-amd64.iso
+          xorriso -indev dist/minimal-debian-amd64.iso -report_el_torito as_mkisofs
+          sha256sum --check dist/SHA256SUMS
+
+      - name: Boot ISO in QEMU
+        shell: bash
+        run: |
+          set +e
+          timeout --signal=TERM 300s qemu-system-x86_64 \
+            -machine pc,accel=tcg -m 2048 -smp 2 \
+            -cdrom dist/minimal-debian-amd64.iso -boot d \
+            -display none -serial stdio -monitor none -no-reboot \
+            > qemu-boot.log 2>&1
+          qemu_status=$?
+          set -e
+          cat qemu-boot.log
+          if ! grep -Eiq 'login:' qemu-boot.log; then
+            echo "QEMU did not reach a login prompt (exit status: ${qemu_status})." >&2
+            exit 1
+          fi
 
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
@@ -45,8 +67,13 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Attach ISO to release
-        if: github.event_name == 'release'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${GITHUB_REF_NAME}" dist/minimal-debian-amd64.iso dist/SHA256SUMS --clobber
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0
+          target_commitish: ${{ github.sha }}
+          name: Minimal Debian v0.1.0
+          generate_release_notes: true
+          files: |
+            dist/minimal-debian-amd64.iso
+            dist/SHA256SUMS
