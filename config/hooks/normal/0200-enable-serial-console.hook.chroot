@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+
+# Debian Trixie no longer reliably starts a serial getty solely from
+# console=ttyS0 in every live-boot configuration. Enable it explicitly.
+systemctl --root=/ enable serial-getty@ttyS0.service
