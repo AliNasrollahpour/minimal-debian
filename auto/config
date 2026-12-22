@@ -8,7 +8,7 @@ lb config noauto \
   --binary-image iso-hybrid \
   --bootloaders "grub-pc grub-efi" \
   --archive-areas "main contrib non-free non-free-firmware" \
-  --bootappend-live "boot=live components hostname=minimal-debian username=user" \
+  --bootappend-live "boot=live components hostname=minimal-debian username=user console=tty0 console=ttyS0,115200n8" \
   --debian-installer none \
   --apt-recommends true \
   --apt-indices false \
