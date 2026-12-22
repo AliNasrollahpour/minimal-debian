@@ -13,7 +13,11 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
-lb config
+# Run the checked-in live-build configuration explicitly; GitHub's file API
+# does not preserve executable bits on newly created files.
+sh auto/config
+chmod 0755 config/hooks/normal/0100-install-carbonyl.hook.chroot
+
 lb build 2>&1 | tee build.log
 
 mkdir -p dist
